@@ -35,89 +35,101 @@ BEGIN
   SELECT insert_user('teacher5@blue-valley.edu') INTO blue_teacher5_id;
   SELECT insert_user('teacher6@blue-valley.edu') INTO blue_teacher6_id;
   
-  INSERT INTO teachers (id, user_id, organization_id, name, active) VALUES
+  INSERT INTO teachers (id, user_id, organization_id, name, active, email) VALUES
   (
     uuid_generate_v4(),
     north_teacher1_id,
     org_1_id,
     'Priya Shah',
-    true
+    true,
+    'teacher1@north-ridge.edu'
   ),
   (
     uuid_generate_v4(),
     north_teacher2_id,
     org_1_id,
     'Samuel Brooks',
-    false
+    false,
+    'teacher2@north-ridge.edu'
   ),
   (
     uuid_generate_v4(),
     north_teacher3_id,
     org_1_id,
     'Monica Patel',
-    true
+    true,
+    'teacher3@north-ridge.edu'
   ),
   (
     uuid_generate_v4(),
     north_teacher4_id,
     org_1_id,
     'Fatima Hassan',
-    true
+    true,
+    'teacher4@north-ridge.edu'
   ),
   (
     uuid_generate_v4(),
     north_teacher5_id,
     org_1_id,
     'David Li',
-    true
+    true,
+    'teacher5@north-ridge.edu'
   ),
   (
     uuid_generate_v4(),
     north_teacher6_id,
     org_1_id,
     'Claire Novak',
-    true
+    true,
+    'teacher6@north-ridge.edu'
   ),
   (
     uuid_generate_v4(),
     blue_teacher1_id,
     org_2_id,
     'Elliot Kim',
-    false
+    false,
+    'teacher1@blue-valley.edu'
   ),
   (
     uuid_generate_v4(),
     blue_teacher2_id,
     org_2_id,
     'Rosa Diaz',
-    true
+    true,
+    'teacher2@blue-valley.edu'
   ),
   (
     uuid_generate_v4(),
     blue_teacher3_id,
     org_2_id,
     'Hannah Wang',
-    true
+    true,
+    'teacher3@blue-valley.edu'
   ),
   (
     uuid_generate_v4(),
     blue_teacher4_id,
     org_2_id,
     'Mateo Cruz',
-    true
+    true,
+    'teacher4@blue-valley.edu'
   ),
   (
     uuid_generate_v4(),
     blue_teacher5_id,
     org_2_id,
     'Lena Müller',
-    true
+    true,
+    'teacher5@blue-valley.edu'
   ),
   (
     uuid_generate_v4(),
     blue_teacher6_id,
     org_2_id,
     'Omar El-Sayed',
-    true
+    true,
+    'teacher6@blue-valley.edu'
   );
 END $$;

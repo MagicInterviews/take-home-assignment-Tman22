@@ -20,29 +20,33 @@ BEGIN
     SELECT insert_user('admin1@blue-valley.edu') INTO blue_admin1_id;
     SELECT insert_user('admin2@blue-valley.edu') INTO blue_admin2_id;
     
-    INSERT INTO admins (id, user_id, organization_id, name) VALUES
+    INSERT INTO admins (id, user_id, organization_id, name, email) VALUES
     (
         uuid_generate_v4(),
         north_admin1_id,
         org_1_id,
-        'Barney Pudowski'
+        'Barney Pudowski',
+        'admin1@north-ridge.edu'
     ),
     (
         uuid_generate_v4(),
         north_admin2_id,
         org_1_id,
-        'Ron Bintscatsco'
+        'Ron Bintscatsco',
+        'admin2@north-ridge.edu'
     ),
     (
         uuid_generate_v4(),
         blue_admin1_id,
         org_2_id,
-        'Linda Mitchell'
+        'Linda Mitchell',
+        'admin1@blue-valley.edu'
     ),
     (
         uuid_generate_v4(),
         blue_admin2_id,
         org_2_id,
-        'Amanda Clarke'
+        'Amanda Clarke',
+        'admin2@blue-valley.edu'
     );
 END $$;

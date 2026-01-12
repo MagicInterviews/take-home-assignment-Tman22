@@ -1,62 +1,60 @@
-import Link from "next/link";
-import { redirect } from "next/navigation";
-import { createClient } from "@/utils/server";
-import { AppHeader } from "@/app/components/AppHeader";
-import { TeacherList } from "./TeacherList";
+import { redirect } from 'next/navigation'
+import { createClient } from '@/utils/server'
+import { AppHeader } from '@/app/components/AppHeader'
+import { TeacherList } from './TeacherList'
+import { ToolList } from './ToolList'
 
 export default async function AdminPage() {
-  const client = await createClient();
+  const client = await createClient()
   const {
     data: { user },
-  } = await client.auth.getUser();
+  } = await client.auth.getUser()
 
   if (!user) {
-    redirect("/login");
+    redirect('/login')
   }
 
   const { data: admin } = await client
-    .from("admins")
-    .select("id, name, email, organization_id, organizations ( id, name )")
-    .eq("user_id", user.id)
-    .maybeSingle();
+    .from('admins')
+    .select('id, name, organization_id, organizations ( id, name )')
+    .eq('user_id', user.id)
+    .maybeSingle()
 
   if (!admin) {
-    return (
-      <>
-        <AppHeader />
-        <div className="mx-auto w-full max-w-5xl px-4 py-10">
-          <h1 className="text-2xl font-semibold">Admin access required</h1>
-          <p className="mt-2 text-sm text-gray-600">
-            This account is not assigned as an admin. If you are a teacher,
-            visit your tools dashboard.
-          </p>
-          <Link className="mt-4 inline-flex text-sm font-semibold underline" href="/tools">
-            Go to Tools
-          </Link>
-        </div>
-      </>
-    );
+    redirect('/tools')
   }
 
-  const { data: teachers, error } = await client
-    .from("teachers")
-    .select("id, name, email, active, organization_id")
-    .eq("organization_id", admin.organization_id)
-    .order("name");
+  const { data: teachers, error: teachersError } = await client
+    .from('teachers')
+    .select('id, name, email, active, teacher_grade_levels ( grade_level ), teacher_tools ( tool_id, disabled )')
+    .eq('organization_id', admin.organization_id)
+    .order('name')
 
-  if (error) {
-    redirect("/error");
+  if (teachersError) {
+    redirect('/error')
   }
 
-  const organizationName = admin.organizations?.name ?? "Your Organization";
+  // Tools are global (not org-scoped)
+  const { data: tools, error: toolsError } = await client
+    .from('tools')
+    .select('id, name, description, tool_grade_levels ( grade_level )')
+    .order('name')
+
+  if (toolsError) {
+    redirect('/error')
+  }
+
+  const organizationName = admin.organizations?.name ?? 'Your Organization'
 
   return (
     <>
-      <AppHeader />
+      <AppHeader isAdmin />
+      <ToolList tools={tools ?? []} />
       <TeacherList
         teachers={teachers ?? []}
         organizationName={organizationName}
+        allTools={tools ?? []}
       />
     </>
-  );
+  )
 }
