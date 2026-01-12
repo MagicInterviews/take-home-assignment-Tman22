@@ -1,8 +1,14 @@
 "use client";
 
-import type { Teacher } from "@/types/supabase";
 import { Card, SearchTextField } from "@magic-dash/ui";
 import { useMemo, useState } from "react";
+
+type Teacher = {
+  id: string;
+  name: string;
+  email: string;
+  active: boolean | null;
+};
 
 type TeacherListProps = {
   teachers: Array<Teacher>;

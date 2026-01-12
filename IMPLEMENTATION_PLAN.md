@@ -36,7 +36,7 @@ This plan implements the **Senior+ Software Engineer** requirements from TASKS.m
 
 ---
 
-## Phase 1: Fix Defect A - Admin Page Visibility for Teachers
+## Phase 1: Fix Defect A - Admin Page Visibility for Teachers ✅ COMPLETE
 
 **Problem**: Teachers can see and click the Admin link in navigation, and accessing `/admin` shows a message instead of redirecting.
 
@@ -45,78 +45,37 @@ This plan implements the **Senior+ Software Engineer** requirements from TASKS.m
 - Hide "Admin" link in nav for teachers
 - Redirect teachers from `/admin` to `/tools`
 
-### Files to Modify
+### Files Modified
 
-| File                               | Change                                                 |
-| ---------------------------------- | ------------------------------------------------------ |
-| `src/app/admin/page.tsx`           | Add `redirect("/tools")` when user is not admin        |
-| `src/app/components/AppHeader.tsx` | Accept `isAdmin` prop, conditionally render Admin link |
-| `src/app/tools/page.tsx`           | Pass `isAdmin={false}` to AppHeader                    |
+| File                               | Change                                                      |
+| ---------------------------------- | ----------------------------------------------------------- |
+| `src/app/admin/page.tsx`           | Redirect non-admins to `/tools`, pass `isAdmin` to header   |
+| `src/app/components/AppHeader.tsx` | Accept `isAdmin` prop, conditionally render Admin link      |
+| `src/app/tools/page.tsx`           | Query admin status, pass correct `isAdmin` to header        |
 
-### Implementation Details
+### What We Implemented
 
-**1. `admin/page.tsx` (line 23-38)**
+1. **`admin/page.tsx`**: Changed from showing "Admin access required" message to `redirect('/tools')`
+2. **`AppHeader.tsx`**: Added `isAdmin` prop, conditionally renders Admin link, logo links to appropriate home
+3. **`tools/page.tsx`**: Added admin check query so users who are both admin AND teacher see consistent navigation
 
-```typescript
-// Change from showing a message to redirecting
-if (!admin) {
-  redirect('/tools') // Redirect teachers to tools
-}
-```
+**Additional Change (not in original plan):** We query admin status on the tools page to ensure the Admin link appears consistently for users who are both admin and teacher. See NOTES.md "Admin Check on Tools Page" for rationale.
 
-**2. `AppHeader.tsx`**
+### Pre-requisite Bug Fix
 
-```typescript
-type AppHeaderProps = {
-  isAdmin?: boolean
-}
+Before Phase 1 could be completed, we fixed a pre-existing bug: the `email` column was missing from `admins` and `teachers` tables. See NOTES.md "Missing Email Column" for details.
 
-export function AppHeader({ isAdmin = false }: AppHeaderProps) {
-  return (
-    <header>
-      <nav>
-        <Link href={isAdmin ? '/admin' : '/tools'}>MagicDash</Link>
-        {isAdmin && <Link href="/admin">Admin</Link>}
-        <Link href="/tools">Tools</Link>
-      </nav>
-      {/* sign out form */}
-    </header>
-  )
-}
-```
+### Commits
 
-**3. Update all AppHeader usages**
-
-- `admin/page.tsx`: `<AppHeader isAdmin />`
-- `tools/page.tsx`: `<AppHeader isAdmin={false} />`
-
-**Learning Note - Role Model:**
-The current design treats admin and teacher as **separate personas**, not a role hierarchy:
-
-- Both nav links (Admin, Tools) show to all users
-- Each page handles "wrong role" gracefully (message + redirect link)
-- Phase 1 hides the Admin link from teachers, but Tools remains visible to admins (showing "Teacher access required")
-
-**If admins should also function as teachers**, changes needed:
-
-1. **Database**: Add admin user to `teachers` table (or query both tables)
-2. **`tools/page.tsx`**: Check for admin OR teacher record
-3. **`AppHeader.tsx`**: Show Tools link functionality for admins too
-
-The database schema already supports a user being in both `admins` AND `teachers` tables - it's the application logic that treats them as separate.
-
-### Commit
-
-```
-fix: hide admin navigation and redirect teachers from /admin
-```
+1. `Fix: add missing email column to admins and teachers tables`
+2. `Fix: hide admin navigation and redirect teachers from /admin`
 
 ### Verification
 
-1. Login as `teacher3@north-ridge.edu` (password: `testtest`)
-2. Verify: No "Admin" link in header
-3. Navigate to `http://localhost:9000/admin` directly
-4. Verify: Automatically redirects to `/tools`
+- [x] Login as teacher → No "Admin" link in header
+- [x] Navigate to `/admin` directly as teacher → Redirects to `/tools`
+- [x] Login as admin → "Admin" link visible
+- [x] `pnpm build` passes
 
 ---
 

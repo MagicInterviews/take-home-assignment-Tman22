@@ -55,6 +55,12 @@ Discovered that `active = false` only shows a warning banner - doesn't actually 
 
 **Important:** RLS policies came from Supabase Studio GUI security warnings. The SQL code in Phase 6 is **not vetted** and may not be reached during implementation. Each other phase (1-5) was reviewed for correctness.
 
+### Admin Check on Tools Page (Phase 1)
+
+The tools page now queries admin status in addition to teacher status. This ensures consistent navigation - if a user is both an admin and a teacher, they'll see the Admin link on both `/admin` and `/tools` pages.
+
+Without this check, the AppHeader would "lose" the Admin link when an admin visits `/tools`, creating a confusing UX where navigation changes based on which page you're viewing.
+
 ### Error Page (`/error`)
 
 The current error page is a dead end:
