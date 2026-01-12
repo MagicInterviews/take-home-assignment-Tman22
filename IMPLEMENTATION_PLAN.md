@@ -579,9 +579,23 @@ feat: admin UI for tool grade level assignment
 
 ---
 
-## Phase 4b: Admin UI for Teacher Grade Level Assignment `[Grade Level 3 - UI]`
+## Phase 4b: Admin UI for Teacher Grade Level Assignment `[Grade Level 3 - UI]` ✅ COMPLETE
 
-### Files to Modify
+### What We Implemented
+
+| File                            | Change                                                |
+| ------------------------------- | ----------------------------------------------------- |
+| `src/app/admin/TeacherList.tsx` | Extract TeacherCard, add grade toggles (same as Tool) |
+| `src/app/admin/actions.ts`      | Add `updateTeacherGradeLevels` action                 |
+| `src/app/admin/page.tsx`        | Fetch `teacher_grade_levels` in teachers query        |
+
+**Clean code improvements:**
+
+- Used shared `@/constants/grades` for GRADE_LEVELS and GradeLevel type
+- Extracted TeacherCard component (consistent with ToolCard pattern)
+- Same toggle pill UI pattern for consistency
+
+### Original Plan Files
 
 | File                            | Change                               |
 | ------------------------------- | ------------------------------------ |
@@ -669,6 +683,12 @@ type TeacherWithGrades = Teacher & {
 ```
 feat: admin UI for teacher grade level assignment
 ```
+
+### Verification
+
+- [x] `pnpm build` passes
+- [x] Login as admin, verify teacher cards show grade toggles
+- [x] Toggle grades and verify they persist after refresh
 
 ---
 

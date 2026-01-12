@@ -26,7 +26,7 @@ export default async function AdminPage() {
 
   const { data: teachers, error: teachersError } = await client
     .from('teachers')
-    .select('id, name, email, active, organization_id')
+    .select('id, name, email, active, teacher_grade_levels ( grade_level )')
     .eq('organization_id', admin.organization_id)
     .order('name')
 
