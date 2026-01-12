@@ -113,3 +113,39 @@ export async function updateTeacher(
   revalidatePath('/admin')
   return { success: true }
 }
+
+export async function updateTeacherToolAccess(
+  teacherId: string,
+  toolId: string,
+  disabled: boolean,
+) {
+  const client = await createClient()
+
+  if (disabled) {
+    // Upsert: insert or update to disabled=true
+    const { error } = await client
+      .from('teacher_tools')
+      .upsert(
+        { teacher_id: teacherId, tool_id: toolId, disabled: true },
+        { onConflict: 'teacher_id,tool_id' },
+      )
+
+    if (error) {
+      return { error: error.message }
+    }
+  } else {
+    // Delete the row (no row = enabled)
+    const { error } = await client
+      .from('teacher_tools')
+      .delete()
+      .eq('teacher_id', teacherId)
+      .eq('tool_id', toolId)
+
+    if (error) {
+      return { error: error.message }
+    }
+  }
+
+  revalidatePath('/admin')
+  return { success: true }
+}

@@ -1,17 +1,29 @@
 'use client'
 
 import { GRADE_LEVELS, type GradeLevel } from '@/constants/grades'
-import type { TeacherWithGrades } from '@/types/queries'
+import type { TeacherWithGrades, ToolWithGrades } from '@/types/queries'
 import { Button, Card, SearchTextField } from '@magic-dash/ui'
 import { useMemo, useState, useTransition } from 'react'
-import { updateTeacher, updateTeacherGradeLevels } from './actions'
+import { updateTeacher, updateTeacherGradeLevels, updateTeacherToolAccess } from './actions'
+
+function formatGradeLabel(grade: GradeLevel): string {
+  switch (grade) {
+    case 'pre-k':
+      return 'Pre-K'
+    case 'k':
+      return 'K'
+    default:
+      return grade
+  }
+}
 
 type TeacherListProps = {
   teachers: TeacherWithGrades[]
   organizationName: string
+  allTools: ToolWithGrades[]
 }
 
-export function TeacherList({ teachers, organizationName }: TeacherListProps) {
+export function TeacherList({ teachers, organizationName, allTools }: TeacherListProps) {
   const [query, setQuery] = useState('')
   const normalizedQuery = query.trim().toLowerCase()
 
@@ -48,14 +60,22 @@ export function TeacherList({ teachers, organizationName }: TeacherListProps) {
         {visibleTeachers.length === 0 ? (
           <p className="text-sm text-gray-600">No teachers match this search.</p>
         ) : (
-          visibleTeachers.map((teacher) => <TeacherCard key={teacher.id} teacher={teacher} />)
+          visibleTeachers.map((teacher) => (
+            <TeacherCard key={teacher.id} teacher={teacher} allTools={allTools} />
+          ))
         )}
       </div>
     </div>
   )
 }
 
-function TeacherCard({ teacher }: { teacher: TeacherWithGrades }) {
+function TeacherCard({
+  teacher,
+  allTools,
+}: {
+  teacher: TeacherWithGrades
+  allTools: ToolWithGrades[]
+}) {
   const [isPending, startTransition] = useTransition()
   const [isEditing, setIsEditing] = useState(false)
   const [editName, setEditName] = useState(teacher.name)
@@ -63,6 +83,11 @@ function TeacherCard({ teacher }: { teacher: TeacherWithGrades }) {
 
   const currentGrades = teacher.teacher_grade_levels.map((g) => g.grade_level)
   const currentGradeSet = new Set(currentGrades)
+
+  // Get set of disabled tool IDs for this teacher
+  const disabledToolIds = new Set(
+    teacher.teacher_tools?.filter((tt) => tt.disabled).map((tt) => tt.tool_id) ?? []
+  )
 
   function handleGradeToggle(grade: GradeLevel, checked: boolean) {
     const newGrades = checked
@@ -97,6 +122,15 @@ function TeacherCard({ teacher }: { teacher: TeacherWithGrades }) {
         console.error('Failed to update teacher:', result.error)
       } else {
         setIsEditing(false)
+      }
+    })
+  }
+
+  function handleToolAccessToggle(toolId: string, disabled: boolean) {
+    startTransition(async () => {
+      const result = await updateTeacherToolAccess(teacher.id, toolId, disabled)
+      if (result.error) {
+        console.error('Failed to update tool access:', result.error)
       }
     })
   }
@@ -187,10 +221,41 @@ function TeacherCard({ teacher }: { teacher: TeacherWithGrades }) {
                 disabled={isPending}
                 onChange={(e) => handleGradeToggle(grade, e.target.checked)}
               />
-              {grade === 'pre-k' ? 'Pre-K' : grade === 'k' ? 'K' : grade}
+              {formatGradeLabel(grade)}
             </label>
           )
         })}
+      </div>
+
+      {/* Tool Access Section */}
+      <div className="mt-4 border-t pt-4">
+        <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500">
+          Tool Access
+        </p>
+        <div className="flex flex-wrap gap-2">
+          {allTools.map((tool) => {
+            const isDisabled = disabledToolIds.has(tool.id)
+            return (
+              <label
+                key={tool.id}
+                className={`cursor-pointer rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                  isDisabled
+                    ? 'border-red-300 bg-red-100 text-red-700'
+                    : 'border-emerald-300 bg-emerald-100 text-emerald-700'
+                }`}
+              >
+                <input
+                  type="checkbox"
+                  className="sr-only"
+                  checked={!isDisabled}
+                  disabled={isPending}
+                  onChange={(e) => handleToolAccessToggle(tool.id, !e.target.checked)}
+                />
+                {tool.name}
+              </label>
+            )
+          })}
+        </div>
       </div>
     </Card>
   )

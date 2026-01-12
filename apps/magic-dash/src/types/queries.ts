@@ -20,9 +20,11 @@ export type ToolWithGrades = Pick<Tables<'tools'>, 'id' | 'name' | 'description'
 }
 
 /**
- * Teacher with grade levels relation.
+ * Teacher with grade levels and tool access relations.
  * Used by: /admin/TeacherList
  */
 export type TeacherWithGrades = Pick<Tables<'teachers'>, 'id' | 'name' | 'email' | 'active'> & {
   teacher_grade_levels: Array<{ grade_level: GradeLevel }>
+  teacher_tools?: Array<{ tool_id: string; disabled: boolean | null }>
 }
+

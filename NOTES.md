@@ -185,3 +185,24 @@ Used by 6 different error redirects (tools fetch, admin fetch, auth failures). W
 **Why migration + seeds (not backfill):** `pnpm db:reset` runs migrations THEN seeds. A backfill migration won't work because `auth.users` is empty when migrations run. Instead, the migration adds the column structure and seeds populate the data.
 
 **Production consideration:** For a real app, add a database trigger to auto-sync email on user signup. For this dev environment, the seed scripts handle it.
+
+### Tool Access Management (New Feature)
+
+**Not in original TASKS.md** - discovered gap while testing Phase 5.
+
+The `teacher_tools.disabled` column existed in seed data for testing Defect B (filtering disabled tools), but there was no admin UI to manage it. Behavior Tracker was hidden for teacher4 (Fatima) due to seed data, with no way to change it.
+
+**Implemented:** Per-teacher tool access toggles in the admin Teacher Management section. Admins can enable/disable specific tools for specific teachers.
+
+**Design decisions:**
+
+- **Delete row when enabled (sparse table):** Rather than setting `disabled=false`, we delete the row entirely. Only disabled entries exist in `teacher_tools`. This keeps the table sparse and makes the default (enabled) require no row.
+- **Red/green toggle pills:** Consistent with active/inactive pattern elsewhere in the UI.
+- **Placed below grade toggles:** Each teacher card shows their grade assignments, then tool access - giving a complete view of one teacher's permissions.
+- **Upsert pattern:** `updateTeacherToolAccess` uses upsert when disabling (handles both insert and update) and delete when enabling.
+
+**Files modified:**
+- `actions.ts` - added `updateTeacherToolAccess` server action
+- `admin/page.tsx` - fetch `teacher_tools` relation, pass `allTools` to TeacherList
+- `TeacherList.tsx` - added Tool Access section to TeacherCard
+- `types/queries.ts` - updated `TeacherWithGrades` type, added `SimpleTool` type

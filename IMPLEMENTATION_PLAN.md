@@ -25,6 +25,7 @@ This plan implements the **Senior+ Software Engineer** requirements from TASKS.m
 | **Grade Level 2** | Teachers can filter tools by Grade Level                    | Phase 5                          |
 | **Grade Level 3** | Admins can assign Grade Levels to teachers                  | Phase 3 (schema) + Phase 4b (UI) |
 | **Teacher Edit**  | Admins can edit teacher name/active status (SE requirement) | Phase 4c                         |
+| **Tool Access**   | Admins can enable/disable tools per teacher (new feature)   | Phase 4d                         |
 | **Bonus**         | Row-Level Security for defense-in-depth                     | Phase 6                          |
 
 ### Why This Order?
@@ -837,6 +838,90 @@ AND (SELECT active FROM teachers WHERE user_id = auth.uid()) = true
 
 ---
 
+## Phase 4d: Admin Tool Access Management `[New Feature]` ✅ COMPLETE
+
+**Origin**: Discovered during Phase 5 testing - Behavior Tracker wasn't showing for teacher4 (Fatima) due to `teacher_tools.disabled = true` in seed data. No admin UI existed to manage this.
+
+**Note**: This feature is NOT in the original TASKS.md requirements. Defect B only required _filtering_ disabled tools, not _managing_ the disabled status.
+
+### What We Implemented
+
+| File                            | Change                                                         |
+| ------------------------------- | -------------------------------------------------------------- |
+| `src/app/admin/actions.ts`      | Add `updateTeacherToolAccess` server action                    |
+| `src/app/admin/page.tsx`        | Fetch `teacher_tools` relation, pass `allTools` to TeacherList |
+| `src/app/admin/TeacherList.tsx` | Add Tool Access section to TeacherCard                         |
+| `src/types/queries.ts`          | Update `TeacherWithGrades` type                                |
+
+### Implementation Details
+
+**Server Action - Sparse Table Pattern:**
+
+```typescript
+export async function updateTeacherToolAccess(
+  teacherId: string,
+  toolId: string,
+  disabled: boolean,
+) {
+  const client = await createClient()
+
+  if (disabled) {
+    // Upsert: insert or update to disabled=true
+    const { error } = await client
+      .from('teacher_tools')
+      .upsert(
+        { teacher_id: teacherId, tool_id: toolId, disabled: true },
+        { onConflict: 'teacher_id,tool_id' },
+      )
+    if (error) return { error: error.message }
+  } else {
+    // Delete the row (no row = enabled)
+    const { error } = await client
+      .from('teacher_tools')
+      .delete()
+      .eq('teacher_id', teacherId)
+      .eq('tool_id', toolId)
+    if (error) return { error: error.message }
+  }
+
+  revalidatePath('/admin')
+  return { success: true }
+}
+```
+
+**Why sparse table (delete when enabled)?**
+
+- Default state (enabled) requires no row
+- Only stores exceptions (disabled tools)
+- Simpler queries - absence means enabled
+- Less data to maintain
+
+**UI Pattern:**
+
+- Red/green toggle pills (matches active/inactive pattern)
+- Green = enabled, Red = disabled
+- Section appears below grade toggles in each TeacherCard
+
+### Commit
+
+```
+feat(admin): add tool access management for teachers
+```
+
+### Verification
+
+- [x] Login as `admin1@north-ridge.edu`
+- [x] Each teacher card shows "Tool Access" section with 4 tool toggles
+- [x] Find Fatima Moore - Behavior Tracker shows red (disabled)
+- [x] Toggle Behavior Tracker to green (enabled)
+- [x] Login as `teacher4@north-ridge.edu`
+- [x] Verify Behavior Tracker now appears in tools list
+- [x] Toggle back and verify it disappears
+
+````
+
+---
+
 ## Phase 5: Teacher Grade Level Filter `[Grade Level 2]` ✅ COMPLETE
 
 ### What We Implemented
@@ -898,7 +983,7 @@ const accessibleTools = enabledTools.filter((tool) => {
 })
 
 // Pass accessibleTools and teacherGradeSet to ToolList
-```
+````
 
 **`ToolList.tsx`** - Optional filter WITHIN accessible tools:
 
@@ -1114,16 +1199,17 @@ feat: add row-level security policies for all tables
 
 ## Summary: Commit Sequence
 
-| #   | Phase    | Commit Message                                                   | Status |
-| --- | -------- | ---------------------------------------------------------------- | ------ |
-| 1   | Phase 1  | `fix: hide admin navigation and redirect teachers from /admin`   | ✅     |
-| 2   | Phase 2  | `fix: filter out disabled tools for teachers`                    | ✅     |
-| 3   | Phase 3  | `feat(db): add grade level schema for tools and teachers`        | ✅     |
-| 4   | Phase 4a | `feat(admin): add tool grade level assignment UI`                | ✅     |
-| 5   | Phase 4b | `feat(admin): add teacher grade level assignment UI`             | ✅     |
-| 6   | Phase 4c | `feat(admin): add teacher editing (name and active status)`      | ✅     |
-| 7   | Phase 5  | `feat(tools): add grade-level access control and shared query types` | ✅ |
-| 8   | Phase 6  | `feat: add row-level security policies for all tables`           | ⏳     |
+| #   | Phase    | Commit Message                                                       | Status |
+| --- | -------- | -------------------------------------------------------------------- | ------ |
+| 1   | Phase 1  | `fix: hide admin navigation and redirect teachers from /admin`       | ✅     |
+| 2   | Phase 2  | `fix: filter out disabled tools for teachers`                        | ✅     |
+| 3   | Phase 3  | `feat(db): add grade level schema for tools and teachers`            | ✅     |
+| 4   | Phase 4a | `feat(admin): add tool grade level assignment UI`                    | ✅     |
+| 5   | Phase 4b | `feat(admin): add teacher grade level assignment UI`                 | ✅     |
+| 6   | Phase 4c | `feat(admin): add teacher editing (name and active status)`          | ✅     |
+| 7   | Phase 4d | `feat(admin): add tool access management for teachers`               | ✅     |
+| 8   | Phase 5  | `feat(tools): add grade-level access control and shared query types` | ✅     |
+| 9   | Phase 6  | `feat: add row-level security policies for all tables`               | ⏳     |
 
 ---
 
@@ -1161,18 +1247,18 @@ feat: add row-level security policies for all tables
 
 ## Key Files Reference
 
-| File                                               | Purpose                                |
-| -------------------------------------------------- | -------------------------------------- |
-| `apps/magic-dash/src/app/admin/page.tsx`           | Admin dashboard page                   |
-| `apps/magic-dash/src/app/admin/TeacherList.tsx`    | Teacher list component                 |
-| `apps/magic-dash/src/app/admin/ToolList.tsx`       | Admin tool list with grade toggles     |
-| `apps/magic-dash/src/app/tools/page.tsx`           | Teacher tools page                     |
-| `apps/magic-dash/src/app/tools/ToolList.tsx`       | Teacher tools list with grade filter   |
-| `apps/magic-dash/src/app/components/AppHeader.tsx` | Navigation header                      |
+| File                                               | Purpose                                 |
+| -------------------------------------------------- | --------------------------------------- |
+| `apps/magic-dash/src/app/admin/page.tsx`           | Admin dashboard page                    |
+| `apps/magic-dash/src/app/admin/TeacherList.tsx`    | Teacher list component                  |
+| `apps/magic-dash/src/app/admin/ToolList.tsx`       | Admin tool list with grade toggles      |
+| `apps/magic-dash/src/app/tools/page.tsx`           | Teacher tools page                      |
+| `apps/magic-dash/src/app/tools/ToolList.tsx`       | Teacher tools list with grade filter    |
+| `apps/magic-dash/src/app/components/AppHeader.tsx` | Navigation header                       |
 | `apps/magic-dash/src/types/queries.ts`             | Shared types for queries with relations |
-| `apps/magic-dash/src/constants/grades.ts`          | Grade level constants and types        |
-| `supabase/migrations/`                             | Database schema                        |
-| `supabase/seeds/`                                  | Test data                              |
+| `apps/magic-dash/src/constants/grades.ts`          | Grade level constants and types         |
+| `supabase/migrations/`                             | Database schema                         |
+| `supabase/seeds/`                                  | Test data                               |
 
 ---
 
