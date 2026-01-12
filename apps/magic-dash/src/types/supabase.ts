@@ -37,6 +37,7 @@ export type Database = {
       admins: {
         Row: {
           created_at: string | null
+          email: string
           id: string
           name: string
           organization_id: string
@@ -45,6 +46,7 @@ export type Database = {
         }
         Insert: {
           created_at?: string | null
+          email: string
           id?: string
           name: string
           organization_id: string
@@ -53,6 +55,7 @@ export type Database = {
         }
         Update: {
           created_at?: string | null
+          email?: string
           id?: string
           name?: string
           organization_id?: string
@@ -136,6 +139,7 @@ export type Database = {
         Row: {
           active: boolean | null
           created_at: string | null
+          email: string
           id: string
           name: string
           organization_id: string
@@ -145,6 +149,7 @@ export type Database = {
         Insert: {
           active?: boolean | null
           created_at?: string | null
+          email: string
           id?: string
           name: string
           organization_id: string
@@ -154,6 +159,7 @@ export type Database = {
         Update: {
           active?: boolean | null
           created_at?: string | null
+          email?: string
           id?: string
           name?: string
           organization_id?: string

@@ -64,3 +64,20 @@ The current error page is a dead end:
 - No context about what went wrong
 
 Used by 6 different error redirects (tools fetch, admin fetch, auth failures). Will likely update this for better UX - see "Future Improvements" in IMPLEMENTATION_PLAN.md.
+
+## Bug Fixes
+
+### Missing Email Column (Pre-Phase 1)
+
+**Bug:** Code referenced `email` field on `admins` and `teachers` tables, but email only exists in `auth.users` (Supabase's built-in auth table). This caused:
+
+- Type errors on `pnpm build` (dev mode was lenient)
+- `TeacherList.tsx` importing non-existent `Teacher` type
+
+**Root cause:** The schema was designed with `user_id` FK to `auth.users`, but the code assumed email was denormalized to the public tables.
+
+**Solution:** Added `email` column to both tables following [Supabase's recommended pattern](https://supabase.com/docs/guides/auth/managing-user-data) for user data access. The `auth.users` table is intentionally not exposed via the API for security - you're meant to sync needed fields to public tables.
+
+**Why migration + seeds (not backfill):** `pnpm db:reset` runs migrations THEN seeds. A backfill migration won't work because `auth.users` is empty when migrations run. Instead, the migration adds the column structure and seeds populate the data.
+
+**Production consideration:** For a real app, add a database trigger to auto-sync email on user signup. For this dev environment, the seed scripts handle it.
