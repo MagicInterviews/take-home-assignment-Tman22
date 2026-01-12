@@ -55,6 +55,17 @@ Discovered that `active = false` only shows a warning banner - doesn't actually 
 
 **Important:** RLS policies came from Supabase Studio GUI security warnings. The SQL code in Phase 6 is **not vetted** and may not be reached during implementation. Each other phase (1-5) was reviewed for correctness.
 
+### Server Components & Defense-in-Depth (Phase 2)
+
+The disabled tools filtering in `tools/page.tsx` runs server-side (Next.js Server Component), so data is filtered before reaching the client. This alone is secure.
+
+We added RLS policies anyway for defense-in-depth:
+- Protects against future code paths that might forget to filter
+- Protects direct database access (Supabase Studio, scripts)
+- Industry best practice: security at multiple layers
+
+Both layers do the same filtering - if either fails, the other still protects users.
+
 ### Admin Check on Tools Page (Phase 1)
 
 The tools page now queries admin status in addition to teacher status. This ensures consistent navigation - if a user is both an admin and a teacher, they'll see the Admin link on both `/admin` and `/tools` pages.

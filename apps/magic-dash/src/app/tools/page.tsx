@@ -57,13 +57,22 @@ export default async function ToolsPage() {
     redirect('/error')
   }
 
+  // Filter out tools disabled for this teacher (defense-in-depth with RLS)
+  const visibleTools =
+    tools?.filter((tool) => {
+      const disabledEntry = tool.teacher_tools?.find(
+        (tt) => tt.teacher_id === teacher.id && tt.disabled,
+      )
+      return !disabledEntry
+    }) ?? []
+
   const organizationName = teacher.organizations?.name ?? 'Your Organization'
 
   return (
     <>
       <AppHeader isAdmin={isAdmin} />
       <ToolList
-        tools={tools}
+        tools={visibleTools}
         teacherName={teacher.name}
         organizationName={organizationName}
         teacherActive={teacher.active ?? true}

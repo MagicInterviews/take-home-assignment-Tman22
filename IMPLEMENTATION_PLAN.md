@@ -79,7 +79,7 @@ Before Phase 1 could be completed, we fixed a pre-existing bug: the `email` colu
 
 ---
 
-## Phase 2: Fix Defect B - Disabled Tools Still Showing
+## Phase 2: Fix Defect B - Disabled Tools Still Showing ✅ COMPLETE
 
 **Problem**: Teachers see ALL tools including ones explicitly disabled for them.
 
@@ -275,13 +275,26 @@ fix: filter out disabled tools for teachers
 - Defense-in-depth: both layers protect users
 ```
 
+### What We Implemented
+
+1. **Frontend filtering** in `tools/page.tsx` - Filter out tools where `teacher_tools` has `disabled = true` for current teacher
+2. **RLS policy** on `tools` table - Database-level security ensures teachers can't see disabled tools even if app code fails
+
+**Files:**
+- `supabase/migrations/20251219173851_tools_rls.sql` - RLS policies for tools table
+- `apps/magic-dash/src/app/tools/page.tsx` - Frontend filtering logic
+
+### Commit
+
+```
+Fix: filter out disabled tools for teachers
+```
+
 ### Verification
 
-1. Login as `teacher3@north-ridge.edu`
-2. Verify: Should NOT see "Lesson Planner" or "Reading Coach" (both disabled in seed)
-3. Should see: "Behavior Tracker" and "Math Practice"
-4. Login as `teacher1@north-ridge.edu`
-5. Verify: Should see all 4 tools (no disabled entries for this teacher)
+- [x] Login as `teacher3@north-ridge.edu` → Should NOT see "Lesson Planner" or "Reading Coach"
+- [x] Login as `teacher1@north-ridge.edu` → Should see all 4 tools
+- [x] `pnpm build` passes
 
 **Seed data reference** (`supabase/seeds/03_tools.sql`):
 
