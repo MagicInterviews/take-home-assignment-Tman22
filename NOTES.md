@@ -91,6 +91,52 @@ Discovered that `active = false` only shows a warning banner - doesn't actually 
 
 Small, focused components are easier to understand than one component with many conditionals.
 
+### TypeScript Types for Supabase Queries with Relations (Phase 5)
+
+**Problem:** When using `.select()` with relations, the returned shape doesn't match `Tables<"tablename">`:
+
+```typescript
+// Tables<"tools"> gives you the raw row:
+{ id, name, description, created_at, updated_at }
+
+// But our query returns a projection with relations:
+.select('id, name, description, tool_grade_levels(grade_level)')
+// Returns: { id, name, description, tool_grade_levels: [{grade_level}][] }
+```
+
+The original code selected unused columns (`created_at`, `updated_at`) just to satisfy the type - backwards.
+
+**Options considered:**
+
+1. **Query inference** (`QueryData<typeof query>`) - always in sync but hard to share across files
+2. **Shared types file** (`src/types/queries.ts`) - explicit but manual maintenance
+3. **Data access layer** (`src/data/tools.ts`) - query + type co-located, backend dictates
+
+**Decision:** Created `src/types/queries.ts` with shared types that build on the generated types:
+
+```typescript
+// src/types/queries.ts
+import type { Tables } from './supabase'
+import type { GradeLevel } from '@/constants/grades'
+
+export type ToolWithGrades = Pick<Tables<'tools'>, 'id' | 'name' | 'description'> & {
+  tool_grade_levels: Array<{ grade_level: GradeLevel }> | null
+}
+
+export type TeacherWithGrades = Pick<Tables<'teachers'>, 'id' | 'name' | 'email' | 'active'> & {
+  teacher_grade_levels: Array<{ grade_level: GradeLevel }>
+}
+```
+
+This gives us:
+- Single source of truth for query shapes
+- Builds on generated types (uses `Pick<Tables<...>>`)
+- Clear documentation of which relations are included
+
+For larger apps, Option 3 (data access layer with co-located query functions + types) would be better.
+
+**Key insight:** The query should dictate the type, not the other way around. Don't select unused columns just to match a generated type.
+
 ### Phase 6 - Row-Level Security
 
 **Important:** RLS policies came from Supabase Studio GUI security warnings. The SQL code in Phase 6 is **not vetted** and may not be reached during implementation. Each other phase (1-5) was reviewed for correctness.

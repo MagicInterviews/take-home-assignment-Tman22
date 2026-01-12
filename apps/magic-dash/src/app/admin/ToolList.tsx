@@ -1,19 +1,13 @@
 'use client'
 
 import { GRADE_LEVELS, type GradeLevel } from '@/constants/grades'
+import type { ToolWithGrades } from '@/types/queries'
 import { Card } from '@magic-dash/ui'
 import { useTransition } from 'react'
 import { updateToolGradeLevels } from './actions'
 
-type Tool = {
-  id: string
-  name: string
-  description: string | null
-  tool_grade_levels: Array<{ grade_level: GradeLevel }>
-}
-
 type ToolListProps = {
-  tools: Tool[]
+  tools: ToolWithGrades[]
 }
 
 export function ToolList({ tools }: ToolListProps) {
@@ -35,9 +29,9 @@ export function ToolList({ tools }: ToolListProps) {
   )
 }
 
-function ToolCard({ tool }: { tool: Tool }) {
+function ToolCard({ tool }: { tool: ToolWithGrades }) {
   const [isPending, startTransition] = useTransition()
-  const currentGrades = tool.tool_grade_levels.map((g) => g.grade_level)
+  const currentGrades = tool.tool_grade_levels?.map((g) => g.grade_level) ?? []
 
   function handleToggle(grade: GradeLevel, checked: boolean) {
     const newGrades = checked

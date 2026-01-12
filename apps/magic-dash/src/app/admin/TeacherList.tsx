@@ -1,20 +1,13 @@
 'use client'
 
 import { GRADE_LEVELS, type GradeLevel } from '@/constants/grades'
+import type { TeacherWithGrades } from '@/types/queries'
 import { Button, Card, SearchTextField } from '@magic-dash/ui'
 import { useMemo, useState, useTransition } from 'react'
 import { updateTeacher, updateTeacherGradeLevels } from './actions'
 
-type Teacher = {
-  id: string
-  name: string
-  email: string
-  active: boolean | null
-  teacher_grade_levels: Array<{ grade_level: GradeLevel }>
-}
-
 type TeacherListProps = {
-  teachers: Teacher[]
+  teachers: TeacherWithGrades[]
   organizationName: string
 }
 
@@ -62,7 +55,7 @@ export function TeacherList({ teachers, organizationName }: TeacherListProps) {
   )
 }
 
-function TeacherCard({ teacher }: { teacher: Teacher }) {
+function TeacherCard({ teacher }: { teacher: TeacherWithGrades }) {
   const [isPending, startTransition] = useTransition()
   const [isEditing, setIsEditing] = useState(false)
   const [editName, setEditName] = useState(teacher.name)

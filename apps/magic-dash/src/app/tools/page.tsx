@@ -49,16 +49,25 @@ export default async function ToolsPage() {
     )
   }
 
-  const { data: tools, error } = await client
+  // Fetch tools with grade levels
+  const { data: tools, error: toolsError } = await client
     .from('tools')
-    .select('id, name, description, created_at, updated_at, teacher_tools ( disabled, teacher_id )')
+    .select('id, name, description, teacher_tools ( disabled, teacher_id ), tool_grade_levels ( grade_level )')
 
-  if (error) {
+  if (toolsError) {
     redirect('/error')
   }
 
+  // Fetch teacher's assigned grade levels
+  const { data: teacherGrades } = await client
+    .from('teacher_grade_levels')
+    .select('grade_level')
+    .eq('teacher_id', teacher.id)
+
+  const teacherGradeSet = new Set(teacherGrades?.map((g) => g.grade_level) ?? [])
+
   // Filter out tools disabled for this teacher (defense-in-depth with RLS)
-  const visibleTools =
+  const enabledTools =
     tools?.filter((tool) => {
       const disabledEntry = tool.teacher_tools?.find(
         (tt) => tt.teacher_id === teacher.id && tt.disabled,
@@ -66,16 +75,31 @@ export default async function ToolsPage() {
       return !disabledEntry
     }) ?? []
 
+  // Filter by grade-level ACCESS (exclusive model)
+  const accessibleTools = enabledTools.filter((tool) => {
+    const toolGrades = tool.tool_grade_levels?.map((g) => g.grade_level) ?? []
+
+    // Tool has no grades assigned = visible to all (fallback)
+    if (toolGrades.length === 0) return true
+
+    // Teacher has no grades assigned = sees all tools (fallback)
+    if (teacherGradeSet.size === 0) return true
+
+    // Must have at least one matching grade
+    return toolGrades.some((grade) => teacherGradeSet.has(grade))
+  })
+
   const organizationName = teacher.organizations?.name ?? 'Your Organization'
 
   return (
     <>
       <AppHeader isAdmin={isAdmin} />
       <ToolList
-        tools={visibleTools}
+        tools={accessibleTools}
         teacherName={teacher.name}
         organizationName={organizationName}
         teacherActive={teacher.active ?? true}
+        teacherGrades={[...teacherGradeSet]}
       />
     </>
   )
