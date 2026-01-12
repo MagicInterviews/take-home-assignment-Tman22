@@ -93,6 +93,38 @@ export type Database = {
         }
         Relationships: []
       }
+      teacher_grade_levels: {
+        Row: {
+          created_at: string | null
+          grade_level: Database["public"]["Enums"]["grade_level"]
+          id: string
+          teacher_id: string
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          grade_level: Database["public"]["Enums"]["grade_level"]
+          id?: string
+          teacher_id: string
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          grade_level?: Database["public"]["Enums"]["grade_level"]
+          id?: string
+          teacher_id?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "teacher_grade_levels_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: false
+            referencedRelation: "teachers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       teacher_tools: {
         Row: {
           created_at: string | null
@@ -176,6 +208,38 @@ export type Database = {
           },
         ]
       }
+      tool_grade_levels: {
+        Row: {
+          created_at: string | null
+          grade_level: Database["public"]["Enums"]["grade_level"]
+          id: string
+          tool_id: string
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          grade_level: Database["public"]["Enums"]["grade_level"]
+          id?: string
+          tool_id: string
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          grade_level?: Database["public"]["Enums"]["grade_level"]
+          id?: string
+          tool_id?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tool_grade_levels_tool_id_fkey"
+            columns: ["tool_id"]
+            isOneToOne: false
+            referencedRelation: "tools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tools: {
         Row: {
           created_at: string | null
@@ -208,7 +272,21 @@ export type Database = {
       insert_user: { Args: { user_email: string }; Returns: string }
     }
     Enums: {
-      [_ in never]: never
+      grade_level:
+        | "pre-k"
+        | "k"
+        | "1"
+        | "2"
+        | "3"
+        | "4"
+        | "5"
+        | "6"
+        | "7"
+        | "8"
+        | "9"
+        | "10"
+        | "11"
+        | "12"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -338,7 +416,24 @@ export const Constants = {
     Enums: {},
   },
   public: {
-    Enums: {},
+    Enums: {
+      grade_level: [
+        "pre-k",
+        "k",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12",
+      ],
+    },
   },
 } as const
 

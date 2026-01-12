@@ -304,7 +304,7 @@ Fix: filter out disabled tools for teachers
 
 ---
 
-## Phase 3: Grade Level Database Schema `[Grade Level 1 & 3 - Schema]`
+## Phase 3: Grade Level Database Schema `[Grade Level 1 & 3 - Schema]` ✅ COMPLETE
 
 **Requirements**:
 
@@ -312,42 +312,44 @@ Fix: filter out disabled tools for teachers
 2. Teachers can filter tools by grade level
 3. Admins can assign grade levels to teachers
 
-### New Migration File
+### What We Implemented
 
-Create `supabase/migrations/[timestamp]_grade_levels.sql`:
+**Migration:** `supabase/migrations/20251219173852_grade_levels.sql`
 
+Schema changes from original plan (see NOTES.md "Grade Level Schema Review"):
+
+1. **Added `updated_at`** - For consistency with all other tables
+2. **Removed redundant indexes** - UNIQUE constraints already create indexes on `(entity_id, grade_level)` which PostgreSQL uses for entity_id-only queries (leftmost column principle)
+3. **Added missing index** - `idx_teacher_grade_levels_grade` for grade-only lookups
+
+**Final schema:**
 ```sql
--- Grade level enum
 CREATE TYPE grade_level AS ENUM (
   'pre-k', 'k', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'
 );
 
--- Tool grade levels (many-to-many)
 CREATE TABLE tool_grade_levels (
   id uuid PRIMARY KEY DEFAULT uuid_generate_v4(),
   tool_id uuid NOT NULL REFERENCES tools(id) ON DELETE CASCADE,
   grade_level grade_level NOT NULL,
   created_at timestamp DEFAULT now(),
+  updated_at timestamp DEFAULT now(),
   UNIQUE(tool_id, grade_level)
 );
 
--- Teacher grade levels (many-to-many)
 CREATE TABLE teacher_grade_levels (
   id uuid PRIMARY KEY DEFAULT uuid_generate_v4(),
   teacher_id uuid NOT NULL REFERENCES teachers(id) ON DELETE CASCADE,
   grade_level grade_level NOT NULL,
   created_at timestamp DEFAULT now(),
+  updated_at timestamp DEFAULT now(),
   UNIQUE(teacher_id, grade_level)
 );
 
--- Performance indexes (FK columns aren't auto-indexed in PostgreSQL)
-CREATE INDEX idx_tool_grade_levels_tool_id ON tool_grade_levels(tool_id);
+-- Only grade_level indexes needed (UNIQUE handles entity_id lookups)
 CREATE INDEX idx_tool_grade_levels_grade ON tool_grade_levels(grade_level);
-CREATE INDEX idx_teacher_grade_levels_teacher_id ON teacher_grade_levels(teacher_id);
+CREATE INDEX idx_teacher_grade_levels_grade ON teacher_grade_levels(grade_level);
 ```
-
-**Learning Note - Why Indexes?**
-Foreign key constraints do NOT automatically create indexes in PostgreSQL. Without these indexes, queries filtering by `tool_id` or `teacher_id` would do full table scans. Always index columns you'll filter or join on.
 
 ### Expected Behavior (Exclusive Model)
 
@@ -365,10 +367,6 @@ Grade levels act as **access control**, not just filtering metadata:
 - Unassigned = no restriction (inclusive fallback)
 - This prevents "empty state" problems during initial setup
 
-### Update TypeScript Types
-
-Regenerate types after migration: `pnpm supabase gen types typescript --local > src/types/supabase.ts`
-
 ### Commit
 
 ```
@@ -377,9 +375,9 @@ feat: add grade_levels database schema
 
 ### Verification
 
-1. Run `pnpm db:reset` to apply migration
-2. Check Supabase Studio at `http://localhost:58323`
-3. Verify new tables exist: `tool_grade_levels`, `teacher_grade_levels`
+- [x] `pnpm db:reset` applies migration successfully
+- [x] `pnpm db:gen:types` regenerates TypeScript types with new tables/enum
+- [x] `pnpm build` passes
 
 ---
 

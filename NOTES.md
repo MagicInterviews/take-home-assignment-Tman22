@@ -30,6 +30,27 @@ Initially considered "delete all + insert" for updating grade level assignments.
 
 Also documented the **ideal approach** (DB function with `ON CONFLICT DO NOTHING`) for future reference if atomicity becomes critical.
 
+### Grade Level Schema Review (Phase 3)
+
+Second review on the schema found some observations.
+
+**1. Missing `updated_at` (Inconsistency)**
+All existing tables have both `created_at` AND `updated_at`. The original plan only had `created_at` on junction tables. Added `updated_at` for consistency.
+
+**2. Redundant Indexes**
+The `UNIQUE(tool_id, grade_level)` constraint automatically creates an index on `(tool_id, grade_level)`. PostgreSQL can use this for queries on just `tool_id` (leftmost column principle). Removed redundant `idx_tool_grade_levels_tool_id` and `idx_teacher_grade_levels_teacher_id`.
+
+**3. Missing Index**
+Added `idx_teacher_grade_levels_grade` - the plan had grade index for tools but not teachers.
+
+**ENUM vs Reference Table Decision:**
+Considered a `grade_levels` reference table for flexibility (add grades without migrations, store display names). Chose ENUM because:
+
+- Grade levels are exceptionally stable (Pre-K through 12 unchanged for decades)
+- ENUM provides type safety at database level
+- Simpler queries (no joins needed)
+- If flexibility is ever needed, can migrate to reference table later
+
 ### Exclusive vs Inclusive Grade Model (Phase 3/5)
 
 Chose **exclusive (restrictive)** model where grade levels act as access control:
@@ -60,6 +81,7 @@ Discovered that `active = false` only shows a warning banner - doesn't actually 
 The disabled tools filtering in `tools/page.tsx` runs server-side (Next.js Server Component), so data is filtered before reaching the client. This alone is secure.
 
 We added RLS policies anyway for defense-in-depth:
+
 - Protects against future code paths that might forget to filter
 - Protects direct database access (Supabase Studio, scripts)
 - Industry best practice: security at multiple layers
