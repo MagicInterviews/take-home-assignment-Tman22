@@ -97,3 +97,19 @@ export async function updateTeacherGradeLevels(teacherId: string, desiredGrades:
   revalidatePath('/admin')
   return { success: true }
 }
+
+export async function updateTeacher(
+  teacherId: string,
+  data: { name?: string; active?: boolean },
+) {
+  const client = await createClient()
+
+  const { error } = await client.from('teachers').update(data).eq('id', teacherId)
+
+  if (error) {
+    return { error: error.message }
+  }
+
+  revalidatePath('/admin')
+  return { success: true }
+}

@@ -1,9 +1,9 @@
 'use client'
 
 import { GRADE_LEVELS, type GradeLevel } from '@/constants/grades'
-import { Card, SearchTextField } from '@magic-dash/ui'
+import { Button, Card, SearchTextField } from '@magic-dash/ui'
 import { useMemo, useState, useTransition } from 'react'
-import { updateTeacherGradeLevels } from './actions'
+import { updateTeacher, updateTeacherGradeLevels } from './actions'
 
 type Teacher = {
   id: string
@@ -64,9 +64,14 @@ export function TeacherList({ teachers, organizationName }: TeacherListProps) {
 
 function TeacherCard({ teacher }: { teacher: Teacher }) {
   const [isPending, startTransition] = useTransition()
-  const currentGrades = teacher.teacher_grade_levels.map((g) => g.grade_level)
+  const [isEditing, setIsEditing] = useState(false)
+  const [editName, setEditName] = useState(teacher.name)
+  const [editActive, setEditActive] = useState(teacher.active ?? true)
 
-  function handleToggle(grade: GradeLevel, checked: boolean) {
+  const currentGrades = teacher.teacher_grade_levels.map((g) => g.grade_level)
+  const currentGradeSet = new Set(currentGrades)
+
+  function handleGradeToggle(grade: GradeLevel, checked: boolean) {
     const newGrades = checked
       ? [...currentGrades, grade]
       : currentGrades.filter((g) => g !== grade)
@@ -79,25 +84,97 @@ function TeacherCard({ teacher }: { teacher: Teacher }) {
     })
   }
 
-  const currentGradeSet = new Set(currentGrades)
+  function handleEdit() {
+    setEditName(teacher.name)
+    setEditActive(teacher.active ?? true)
+    setIsEditing(true)
+  }
+
+  function handleCancel() {
+    setIsEditing(false)
+  }
+
+  function handleSave() {
+    startTransition(async () => {
+      const result = await updateTeacher(teacher.id, {
+        name: editName,
+        active: editActive,
+      })
+      if (result.error) {
+        console.error('Failed to update teacher:', result.error)
+      } else {
+        setIsEditing(false)
+      }
+    })
+  }
 
   return (
     <Card className={isPending ? 'opacity-60' : ''}>
-      <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <Card.Title>{teacher.name}</Card.Title>
-          <Card.Subtitle>{teacher.email}</Card.Subtitle>
+      <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+        {isEditing ? (
+          <div className="flex-1 space-y-2">
+            <input
+              type="text"
+              value={editName}
+              onChange={(e) => setEditName(e.target.value)}
+              className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-sm focus:border-blue-500 focus:outline-none"
+              placeholder="Teacher name"
+            />
+            <p className="text-sm text-gray-500">{teacher.email}</p>
+          </div>
+        ) : (
+          <div>
+            <Card.Title>{teacher.name}</Card.Title>
+            <Card.Subtitle>{teacher.email}</Card.Subtitle>
+          </div>
+        )}
+
+        <div className="flex items-center gap-2">
+          {isEditing ? (
+            <button
+              type="button"
+              onClick={() => setEditActive(!editActive)}
+              className={`w-fit rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
+                editActive
+                  ? 'border-emerald-300 bg-emerald-100 text-emerald-700'
+                  : 'border-amber-300 bg-amber-100 text-amber-700'
+              }`}
+            >
+              {editActive ? 'Active' : 'Inactive'}
+            </button>
+          ) : (
+            <span
+              className={`w-fit rounded-full border px-3 py-1 text-xs font-semibold ${
+                teacher.active
+                  ? 'border-emerald-300 bg-emerald-100 text-emerald-700'
+                  : 'border-amber-300 bg-amber-100 text-amber-700'
+              }`}
+            >
+              {teacher.active ? 'Active' : 'Inactive'}
+            </span>
+          )}
+
+          {isEditing ? (
+            <div className="flex gap-1">
+              <Button type="button" onClick={handleSave} disabled={isPending}>
+                Save
+              </Button>
+              <Button type="button" onClick={handleCancel} disabled={isPending}>
+                Cancel
+              </Button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={handleEdit}
+              className="text-xs font-medium text-blue-600 hover:text-blue-800"
+            >
+              Edit
+            </button>
+          )}
         </div>
-        <span
-          className={
-            teacher.active
-              ? 'w-fit rounded-full border border-emerald-300 bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-700'
-              : 'w-fit rounded-full border border-amber-300 bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-700'
-          }
-        >
-          {teacher.active ? 'Active' : 'Inactive'}
-        </span>
       </div>
+
       <div className="flex flex-wrap gap-2">
         {GRADE_LEVELS.map((grade) => {
           const isSelected = currentGradeSet.has(grade)
@@ -115,7 +192,7 @@ function TeacherCard({ teacher }: { teacher: Teacher }) {
                 className="sr-only"
                 checked={isSelected}
                 disabled={isPending}
-                onChange={(e) => handleToggle(grade, e.target.checked)}
+                onChange={(e) => handleGradeToggle(grade, e.target.checked)}
               />
               {grade === 'pre-k' ? 'Pre-K' : grade === 'k' ? 'K' : grade}
             </label>

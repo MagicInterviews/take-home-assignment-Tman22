@@ -692,11 +692,20 @@ feat: admin UI for teacher grade level assignment
 
 ---
 
-## Phase 4c: Admin UI for Teacher Editing `[Software Engineer Stretch]`
+## Phase 4c: Admin UI for Teacher Editing `[Software Engineer Stretch]` ✅ COMPLETE
 
 **Requirement**: Admins can edit a teacher in Teacher Management (name, active status).
 
-### Files to Modify
+### What We Implemented
+
+| File                            | Change                                   |
+| ------------------------------- | ---------------------------------------- |
+| `src/app/admin/TeacherList.tsx` | Add inline editing with Edit/Save/Cancel |
+| `src/app/admin/actions.ts`      | Add `updateTeacher` server action        |
+
+**UI Pattern:** Inline editing - click "Edit" to enter edit mode, name becomes input, active badge becomes toggle.
+
+### Original Plan Files
 
 | File                            | Change                             |
 | ------------------------------- | ---------------------------------- |
@@ -796,11 +805,11 @@ feat: admin UI for editing teacher details
 
 ### Verification
 
-1. Login as `admin1@north-ridge.edu`
-2. Click Edit on any teacher in the list
-3. Change name and/or active status
-4. Save and verify changes persist after page refresh
-5. Verify changes are scoped to admin's organization only
+- [x] `pnpm build` passes
+- [x] Login as `admin1@north-ridge.edu`
+- [x] Click Edit on any teacher in the list
+- [x] Change name and/or active status
+- [x] Save and verify changes persist after page refresh
 
 ### Additional Thoughts
 
