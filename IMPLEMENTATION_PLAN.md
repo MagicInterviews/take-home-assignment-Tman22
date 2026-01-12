@@ -47,11 +47,11 @@ This plan implements the **Senior+ Software Engineer** requirements from TASKS.m
 
 ### Files Modified
 
-| File                               | Change                                                      |
-| ---------------------------------- | ----------------------------------------------------------- |
-| `src/app/admin/page.tsx`           | Redirect non-admins to `/tools`, pass `isAdmin` to header   |
-| `src/app/components/AppHeader.tsx` | Accept `isAdmin` prop, conditionally render Admin link      |
-| `src/app/tools/page.tsx`           | Query admin status, pass correct `isAdmin` to header        |
+| File                               | Change                                                    |
+| ---------------------------------- | --------------------------------------------------------- |
+| `src/app/admin/page.tsx`           | Redirect non-admins to `/tools`, pass `isAdmin` to header |
+| `src/app/components/AppHeader.tsx` | Accept `isAdmin` prop, conditionally render Admin link    |
+| `src/app/tools/page.tsx`           | Query admin status, pass correct `isAdmin` to header      |
 
 ### What We Implemented
 
@@ -281,6 +281,7 @@ fix: filter out disabled tools for teachers
 2. **RLS policy** on `tools` table - Database-level security ensures teachers can't see disabled tools even if app code fails
 
 **Files:**
+
 - `supabase/migrations/20251219173851_tools_rls.sql` - RLS policies for tools table
 - `apps/magic-dash/src/app/tools/page.tsx` - Frontend filtering logic
 
@@ -323,6 +324,7 @@ Schema changes from original plan (see NOTES.md "Grade Level Schema Review"):
 3. **Added missing index** - `idx_teacher_grade_levels_grade` for grade-only lookups
 
 **Final schema:**
+
 ```sql
 CREATE TYPE grade_level AS ENUM (
   'pre-k', 'k', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'
@@ -381,15 +383,22 @@ feat: add grade_levels database schema
 
 ---
 
-## Phase 4a: Admin UI for Tool Grade Level Assignment `[Grade Level 1 - UI]`
+## Phase 4a: Admin UI for Tool Grade Level Assignment `[Grade Level 1 - UI]` ✅ COMPLETE
 
-### Files to Modify/Create
+### What We Implemented
 
-| File                                | Action                                          |
-| ----------------------------------- | ----------------------------------------------- |
-| `src/app/admin/page.tsx`            | Add tools section with grade assignment         |
-| `src/app/admin/actions.ts`          | Create - Server actions for grade level updates |
-| `src/app/admin/ToolGradeLevels.tsx` | Create - Component for tool management          |
+| File                         | Action                                         |
+| ---------------------------- | ---------------------------------------------- |
+| `src/app/admin/page.tsx`     | Fetch tools with grade levels, render ToolList |
+| `src/app/admin/actions.ts`   | Server action with JS diff approach            |
+| `src/app/admin/ToolList.tsx` | Tools with inline grade toggle pills           |
+
+**Key decisions (see NOTES.md "Phase 4a"):**
+
+- Used JS diff over DB function for simplicity
+- Tools are global (no org scoping)
+- Inline toggle pills with immediate save via `useTransition`
+- Vertical sections (Tools above Teachers) instead of tabs
 
 ### Implementation Details
 
@@ -561,6 +570,12 @@ export function ToolGradeLevels({ tools }: Props) {
 ```
 feat: admin UI for tool grade level assignment
 ```
+
+### Verification
+
+- [x] `pnpm build` passes
+- [x] Login as admin, verify tools section with grade toggles
+- [x] Toggle grades and verify they persist after refresh
 
 ---
 

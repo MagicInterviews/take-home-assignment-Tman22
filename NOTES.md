@@ -72,6 +72,25 @@ Added as formal phase because:
 
 Discovered that `active = false` only shows a warning banner - doesn't actually restrict access. Documented as "Additional Thoughts" in Phase 4c with options for stricter enforcement if needed.
 
+### Phase 4a - Tool Grade Level Assignment UI
+
+**JS Diff vs DB Function:** Chose JS diff approach (3 round trips) over DB function (1 round trip) for simplicity. The plan documents the DB function as "ideal" but it adds a migration file. For small grade sets (max 14 items), the trade-off is acceptable.
+
+**Tools are Global:** The `tools` table has no `organization_id` - tools are shared across all organizations. Grade assignments are also global. This is intentional for a shared tool catalog.
+
+**UI Pattern:** Inline toggle-style pills (visually hidden checkboxes with styled labels). Immediate save on change using `useTransition` for optimistic UI. No explicit "Save" button needed.
+
+**Page Structure:** Chose vertical sections (Tools above Teachers) over tabs. Simpler implementation, can add tabs later if needed.
+
+**Why Two Separate ToolList Components?** Considered sharing code between `/tools/ToolList.tsx` (teacher view) and `/admin/ToolList.tsx` (admin view). Decided against it:
+
+- **Different concerns:** Teacher view is read-only with search. Admin view has interactive grade toggles.
+- **Different data shapes:** Teacher query returns `Tables<"tools">`, admin query includes `tool_grade_levels` relation.
+- **Minimal overlap:** Only ~5 lines shared (Card + Title + Subtitle). Abstraction cost exceeds duplication cost.
+- **Likely to diverge:** Teacher view may add grade badges for display, admin may add more management features.
+
+Small, focused components are easier to understand than one component with many conditionals.
+
 ### Phase 6 - Row-Level Security
 
 **Important:** RLS policies came from Supabase Studio GUI security warnings. The SQL code in Phase 6 is **not vetted** and may not be reached during implementation. Each other phase (1-5) was reviewed for correctness.

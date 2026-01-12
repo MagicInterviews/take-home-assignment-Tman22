@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/utils/server'
 import { AppHeader } from '@/app/components/AppHeader'
 import { TeacherList } from './TeacherList'
+import { ToolList } from './ToolList'
 
 export default async function AdminPage() {
   const client = await createClient()
@@ -23,13 +24,23 @@ export default async function AdminPage() {
     redirect('/tools')
   }
 
-  const { data: teachers, error } = await client
+  const { data: teachers, error: teachersError } = await client
     .from('teachers')
     .select('id, name, email, active, organization_id')
     .eq('organization_id', admin.organization_id)
     .order('name')
 
-  if (error) {
+  if (teachersError) {
+    redirect('/error')
+  }
+
+  // Tools are global (not org-scoped)
+  const { data: tools, error: toolsError } = await client
+    .from('tools')
+    .select('id, name, description, tool_grade_levels ( grade_level )')
+    .order('name')
+
+  if (toolsError) {
     redirect('/error')
   }
 
@@ -38,6 +49,7 @@ export default async function AdminPage() {
   return (
     <>
       <AppHeader isAdmin />
+      <ToolList tools={tools ?? []} />
       <TeacherList teachers={teachers ?? []} organizationName={organizationName} />
     </>
   )
